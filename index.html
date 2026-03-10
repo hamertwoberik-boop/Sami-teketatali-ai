@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bank-Insight Pro AI - Institutional Speed</title>
+    <title>Bank-Insight Pro AI - Chart Fixed</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -14,7 +14,6 @@
         .up { color: #00ff88; text-shadow: 0 0 20px rgba(0,255,136,0.3); }
         .down { color: #ff3355; text-shadow: 0 0 20px rgba(255,51,85,0.3); }
         
-        /* Institutional Alert Box */
         .ai-alert { padding: 20px; border-radius: 12px; margin-top: 15px; min-height: 100px; font-size: 17px; border-left: 10px solid #333; background: #111418; transition: 0.4s; position: relative; }
         .buy-alert { border-left-color: #00ff88; background: rgba(0,255,136,0.1); }
         .sell-alert { border-left-color: #ff3355; background: rgba(255,51,85,0.1); }
@@ -24,7 +23,7 @@
         .header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 2px solid #1a1a1a; margin-bottom: 10px; }
         .live-indicator { background: #ff3355; padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; animation: pulse 1s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
-        canvas { max-height: 150px; }
+        canvas { max-height: 200px; width: 100% !important; }
         @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -36,17 +35,15 @@
 </div>
 
 <div class="grid">
-    <!-- BTC ASSET -->
     <div class="card">
-        <h4 style="margin:0; color:#888;">BITCOIN / USD (Institutional Flow)</h4>
+        <h4 style="margin:0; color:#888;">BITCOIN / USD</h4>
         <div id="btcPrice" class="price-text">SYNCING...</div>
         <canvas id="btcChart"></canvas>
-        <div id="btcAlert" class="ai-alert">ባንክታትን ትካላትን ይምርመሩ ኣለዉ...</div>
+        <div id="btcAlert" class="ai-alert">ባንክታትን ይምርመሩ ኣለዉ...</div>
     </div>
 
-    <!-- GOLD ASSET -->
     <div class="card">
-        <h4 style="margin:0; color:#888;">GOLD / USD (Central Bank Flow)</h4>
+        <h4 style="margin:0; color:#888;">GOLD / USD</h4>
         <div id="goldPrice" class="price-text">SYNCING...</div>
         <canvas id="goldChart"></canvas>
         <div id="goldAlert" class="ai-alert">ማእከላይ ባንክታት ይምርመሩ ኣለዉ...</div>
@@ -61,7 +58,18 @@
         return new Chart(document.getElementById(id).getContext('2d'), {
             type: 'line',
             data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 3, tension: 0.3, pointRadius: 0 }] },
-            options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+            options: { 
+                plugins: { legend: { display: false } }, 
+                scales: { 
+                    x: { display: false }, 
+                    y: { 
+                        display: true, // ሕጂ ቁጽሪታት ክረአ እዩ
+                        position: 'right', // ቁጽሪታት ኣብ የማን ንክኾኑ
+                        grid: { color: '#222', drawBorder: false },
+                        ticks: { color: '#888', font: { size: 10 } }
+                    } 
+                } 
+            }
         });
     }
 
@@ -70,7 +78,6 @@
 
     async function fetchData() {
         try {
-            // Get Prices
             const bRes = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
             const bData = await bRes.json();
             const btc = bData.bitcoin.usd;
@@ -82,9 +89,8 @@
             analyzeMarket('BTC', btc, btcPrev, btcStore, btcChart, 'btcPrice', 'btcAlert');
             analyzeMarket('GOLD', gold, goldPrev, goldStore, goldChart, 'goldPrice', 'goldAlert');
 
-            btcPrev = btc;
-            goldPrev = gold;
-        } catch (e) { console.error("Data Sync Failure"); }
+            btcPrev = btc; goldPrev = gold;
+        } catch (e) { console.error("Sync Failure"); }
     }
 
     function analyzeMarket(name, price, last, history, chart, pId, aId) {
@@ -95,50 +101,38 @@
         if (last !== 0) pDiv.className = price > last ? "price-text up" : "price-text down";
 
         history.push(price);
-        if (history.length > 15) history.shift();
+        if (history.length > 20) history.shift();
 
         chart.data.labels.push("");
         chart.data.datasets[0].data.push(price);
-        if (chart.data.labels.length > 15) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+        if (chart.data.labels.length > 20) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
         chart.update();
 
-        // --- INSTITUTIONAL LOGIC (The Core) ---
         if (last === 0) return;
 
         let change = ((price - last) / last) * 100;
-        let msg = "";
-        let action = "";
-        let alertClass = "ai-alert";
+        let msg = "", action = "", alertClass = "ai-alert";
 
-        // 1. ባንክታት ይገዝኡ ኣለዉ (Significant Increase)
         if (change > 0.015) {
             alertClass = "ai-alert buy-alert";
             msg = `ባንክታት ሕጂ ይገዝኡ ኣለዉ (Bank Inflow)! ዕዳጋ ቀልጢፉ ክውስኽ ስለ ዝኾነ ሕጂ እዋን ምእታው እዩ።`;
             action = `<span class="action-tag" style="color:#00ff88;">🚀 ሕጂ እተው (ENTER NOW)</span>`;
-        } 
-        // 2. ባንክታት ይሸጡ ኣለዉ (Significant Decrease)
-        else if (change < -0.015) {
+        } else if (change < -0.015) {
             alertClass = "ai-alert sell-alert";
             msg = `ባንክታት ሕጂ ይሸጡ ኣለዉ (Bank Outflow)! ዕዳጋ ክጎድል ስለ ዝኾነ፡ ኪሳራ ንምክልኻል ሕጂ ውጻእ።`;
             action = `<span class="action-tag" style="color:#ff3355;">🚨 ሕጂ ውጻእ (EXIT NOW)</span>`;
-        }
-        // 3. ባንክታት ይዝሕሉ ኣለዉ (Consolidation/Slowing Down)
-        else if (Math.abs(change) < 0.002) {
+        } else if (Math.abs(change) < 0.002) {
             alertClass = "ai-alert slow-alert";
             msg = `ባንክታት ይዝሕሉ ኣለዉ (Slowing Down)። ኩነታት ዕዳጋ ክቕየር ይመስል ኣሎ፡ ትርፍኻ ሒዝካ ሕጂ ውጻእ።`;
             action = `<span class="action-tag" style="color:#f0b90b;">⚠️ ሕጂ ውጻእ (EXIT / WAIT)</span>`;
-        }
-        // 4. ዝተረፈ ኩነታት
-        else {
+        } else {
             msg = price > last ? "ባንክታት ዋጋ እናደፋኡ ንላዕሊ የውጽእዎ ኣለዉ።" : "ባንክታት ሓድሽ ዜና እናተጸበዩ ንታሕቲ ይሸጡ ኣለዉ።";
             action = `<span style="color:#aaa;">🔍 SCANNING BANK FLOW...</span>`;
         }
-
         aDiv.className = alertClass;
         aDiv.innerHTML = msg + action;
     }
 
-    // በብ 5 ሴኮንድ (Institutional Speed)
     setInterval(fetchData, 5000);
     fetchData();
 </script>
